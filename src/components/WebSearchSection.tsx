@@ -32,10 +32,10 @@ interface WebSearchSectionProps {
 }
 
 const QUICK_QUERIES = [
-  { label: 'Vastav (Hindi)', query: 'Vastav 1999 Hindi full movie', lang: 'Hindi' },
-  { label: 'Upendra (Kannada)', query: 'Upendra 1999 Kannada full movie', lang: 'Kannada' },
-  { label: 'Swastik (Kannada)', query: 'Swastik 1998 Kannada full movie', lang: 'Kannada' },
-  { label: 'Om (Kannada)', query: 'Om 1995 Kannada full movie', lang: 'Kannada' },
+  { label: 'Vaastav (Hindi)', query: 'Vaastav 1999', lang: 'Hindi' },
+  { label: 'Upendra (Kannada)', query: 'Upendra 1999', lang: 'Kannada' },
+  { label: 'Swastik (Kannada)', query: 'Swastik 1998', lang: 'Kannada' },
+  { label: 'Om (Kannada)', query: 'Om 1995', lang: 'Kannada' },
 ];
 
 export function WebSearchSection({
@@ -94,7 +94,7 @@ export function WebSearchSection({
             youtubeUrl: m.youtubeUrl,
             youtubeId: m.youtubeId,
             thumbnailUrl: m.thumbnailUrl,
-            sourceLabel: 'Web Index',
+            sourceLabel: 'OMDb Index',
           };
         }
       );
@@ -139,7 +139,7 @@ export function WebSearchSection({
         director: movie.director,
         youtubeId: movie.youtubeId,
         synopsis: movie.synopsis,
-        sourceLabel: 'Forum Discovery',
+        sourceLabel: 'OMDb Discovery',
         storageMode,
         user: activeUser,
       });
@@ -169,10 +169,10 @@ export function WebSearchSection({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[#171717]">
-              Search Web Forums &amp; YouTube
+              Search OMDb &amp; YouTube
             </h2>
             <p className="text-xs sm:text-sm text-[#64748B] mt-1">
-              Discover classic Indian movies across forums with direct YouTube watch links and thumbnails.
+              Discover classic Indian movies via OMDb metadata with direct YouTube watch links and thumbnails.
             </p>
           </div>
         </div>
@@ -190,8 +190,8 @@ export function WebSearchSection({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search e.g. Vastav in Hindi, Upendra or Swastik in Kannada..."
-                aria-label="Search classic Indian movies across web forums"
+                placeholder="Search by title or year e.g. Vaastav 1999, Upendra, Sholay..."
+                aria-label="Search classic Indian movies via OMDb and YouTube"
                 className="w-full min-h-[42px] pl-10 pr-4 py-2 text-sm text-[#171717] bg-neutral-50 border border-neutral-200 rounded-md placeholder:text-[#64748B] focus:outline-none focus:border-[#171717] focus:bg-white transition-colors"
               />
             </div>
@@ -218,7 +218,7 @@ export function WebSearchSection({
                   <span>Searching...</span>
                 </>
               ) : (
-                <span>Search Web</span>
+                <span>Search Movies</span>
               )}
             </button>
           </div>

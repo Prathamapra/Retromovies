@@ -13,7 +13,7 @@ export interface Env {
   ASSETS?: {
     fetch(request: Request): Promise<Response>;
   };
-  GEMINI_API_KEY?: string;
+  OMDB_API_KEY?: string;
 }
 
 export interface PagesContext<E = Env> {
@@ -27,6 +27,18 @@ export interface ResolvedYoutube {
   thumbnailUrl: string;
   oembedTitle?: string;
   oembedAuthor?: string;
+}
+
+export interface OmdbDiscoveredMovie {
+  title: string;
+  year: number | null;
+  language: string;
+  director: string;
+  synopsis: string;
+  youtubeUrl: string;
+  youtubeId: string | null;
+  thumbnailUrl: string | null;
+  forumNote: string;
 }
 
 export function jsonResponse(data: unknown, status = 200): Response {
@@ -153,4 +165,156 @@ export async function resolveYoutubeVideo(queryOrUrl: string): Promise<ResolvedY
   }
 
   return null;
+}
+
+interface OmdbSearchHit {
+  Title: string;
+  Year: string;
+  imdbID: string;
+  Poster: string;
+}
+
+interface OmdbSearchResponse {
+  Search?: OmdbSearchHit[];
+  Response: 'True' | 'False';
+  Error?: string;
+}
+
+interface OmdbDetailResponse {
+  Title?: string;
+  Year?: string;
+  Director?: string;
+  Language?: string;
+  Plot?: string;
+  Poster?: string;
+  imdbID?: string;
+  Response: 'True' | 'False';
+}
+
+function cleanOmdbSearchQuery(raw: string): { titleQuery: string; yearHint: string | null } {
+  const yearMatch = raw.match(/\b(19\d{2}|20\d{2})\b/);
+  const yearHint = yearMatch ? yearMatch[1] : null;
+  const cleaned = raw
+    .replace(/\b(19\d{2}|20\d{2})\b/g, ' ')
+    .replace(/\b(full\s*movie|movie|hindi|kannada|tamil|telugu|malayalam|marathi|watch|free|hd|youtube)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return {
+    titleQuery: cleaned.length >= 2 ? cleaned : raw.trim(),
+    yearHint,
+  };
+}
+
+export async function searchOmdbAndYoutube(
+  rawQuery: string,
+  language: string,
+  apiKey: string
+): Promise<{
+  movies: OmdbDiscoveredMovie[];
+  sources: Array<{ uri: string; title: string }>;
+}> {
+  const { titleQuery, yearHint } = cleanOmdbSearchQuery(rawQuery);
+
+  const fetchOmdbSearch = async (q: string, yr: string | null): Promise<OmdbSearchResponse> => {
+    const params = new URLSearchParams({
+      apikey: apiKey,
+      s: q,
+      type: 'movie',
+    });
+    if (yr) params.set('y', yr);
+
+    const res = await fetch(`https://www.omdbapi.com/?${params.toString()}`, {
+      signal: AbortSignal.timeout(6000),
+    });
+    return (await res.json()) as OmdbSearchResponse;
+  };
+
+  let searchData = await fetchOmdbSearch(titleQuery, yearHint);
+  if (searchData.Response === 'False' && yearHint) {
+    searchData = await fetchOmdbSearch(titleQuery, null);
+  }
+  if (searchData.Response === 'False' && titleQuery.toLowerCase() === 'vastav') {
+    searchData = await fetchOmdbSearch('Vaastav', yearHint);
+  }
+
+  if (searchData.Response === 'False') {
+    if (searchData.Error?.toLowerCase().includes('invalid api key')) {
+      throw new Error('OMDB_INVALID_KEY: Invalid OMDB_API_KEY configured.');
+    }
+    return { movies: [], sources: [] };
+  }
+
+  const hits = (searchData.Search ?? []).slice(0, 8);
+  const details = await Promise.all(
+    hits.map(async (hit) => {
+      try {
+        const res = await fetch(
+          `https://www.omdbapi.com/?apikey=${encodeURIComponent(apiKey)}&i=${encodeURIComponent(hit.imdbID)}&plot=short`,
+          { signal: AbortSignal.timeout(5000) }
+        );
+        const detail = (await res.json()) as OmdbDetailResponse;
+        return detail.Response === 'True' ? detail : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  const validDetails = details.filter((d): d is OmdbDetailResponse => Boolean(d?.Title));
+  const langLower = language.trim().toLowerCase();
+  const filteredDetails =
+    langLower && langLower !== 'all'
+      ? validDetails.filter((d) => (d.Language || '').toLowerCase().includes(langLower))
+      : validDetails;
+
+  const selected = (filteredDetails.length > 0 ? filteredDetails : validDetails).slice(0, 6);
+
+  const movies: OmdbDiscoveredMovie[] = await Promise.all(
+    selected.map(async (d) => {
+      const title = d.Title || 'Untitled';
+      const parsedYear = d.Year ? Number.parseInt(d.Year, 10) : null;
+      const year = parsedYear && !Number.isNaN(parsedYear) ? parsedYear : null;
+      const primaryLang =
+        langLower && langLower !== 'all'
+          ? language
+          : d.Language && d.Language !== 'N/A'
+            ? d.Language.split(',')[0].trim()
+            : 'Indian Cinema';
+
+      const resolved = await resolveYoutubeVideo(
+        `${title} ${year ?? ''} ${primaryLang} full movie`.trim()
+      );
+
+      const posterFallback = d.Poster && d.Poster !== 'N/A' ? d.Poster : null;
+
+      return {
+        title,
+        year,
+        language: primaryLang,
+        director: d.Director && d.Director !== 'N/A' ? d.Director : 'Classic Archive',
+        synopsis:
+          d.Plot && d.Plot !== 'N/A'
+            ? d.Plot
+            : `Classic ${primaryLang} feature film indexed via OMDb.`,
+        youtubeUrl:
+          resolved?.youtubeUrl ||
+          `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} full movie`)}`,
+        youtubeId: resolved?.youtubeId ?? null,
+        thumbnailUrl: resolved?.thumbnailUrl || posterFallback,
+        forumNote: resolved?.oembedAuthor
+          ? `${resolved.oembedAuthor} · OMDb ${d.imdbID ?? ''}`.trim()
+          : `Indexed via OMDb (${d.imdbID ?? 'IMDb'})`,
+      };
+    })
+  );
+
+  const sources = selected
+    .filter((d) => Boolean(d.imdbID))
+    .map((d) => ({
+      uri: `https://www.imdb.com/title/${d.imdbID}/`,
+      title: `${d.Title} (${d.Year}) — IMDb / OMDb`,
+    }));
+
+  return { movies, sources };
 }
