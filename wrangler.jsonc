@@ -7,12 +7,12 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application"
   }
-  // To connect your Cloudflare D1 database, uncomment below and paste your D1 Database ID:
-  // ,"d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "retro-movies-db",
-  //     "database_id": "PASTE_YOUR_D1_DATABASE_ID_HERE"
-  //   }
-  // ]
+   To connect your Cloudflare D1 database, uncomment below and paste your D1 Database ID:
+   ,"d1_databases": [
+     {
+       "binding": "DB",
+       "database_name": "retro-movies-db",
+       "database_id": "7f651976-bd44-4d37-8589-fc0c7b48ba51"
+     }
+   ]
 }
