@@ -322,12 +322,14 @@ export function AddMovieModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-white text-[#171717] rounded-xl border border-neutral-200 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
+        className="w-full max-w-lg bg-white dark:bg-[#111111] text-[#171717] dark:text-neutral-100 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
       >
-        <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
           <div>
-            <h2 className="font-serif text-xl font-semibold text-[#171717]">Add a Movie</h2>
-            <p className="text-xs text-[#64748B]">
+            <h2 className="font-serif text-xl font-semibold text-[#171717] dark:text-neutral-100">
+              Add a Movie
+            </h2>
+            <p className="text-xs text-[#64748B] dark:text-slate-400">
               Movies you add update the Retro Movies gallery across the site.
             </p>
           </div>
@@ -335,7 +337,7 @@ export function AddMovieModal({
             type="button"
             aria-label="Close modal"
             onClick={onClose}
-            className="w-9 h-9 inline-flex items-center justify-center rounded-md border border-neutral-200 hover:bg-neutral-100 cursor-pointer"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-md border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -344,7 +346,7 @@ export function AddMovieModal({
         <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto">
           {/* Step 1: Lookup by Movie Name or YouTube URL */}
           <div>
-            <label className="block text-xs font-medium text-[#171717] mb-1.5">
+            <label className="block text-xs font-medium text-[#171717] dark:text-neutral-200 mb-1.5">
               Movie Name or YouTube URL
             </label>
             <div className="flex gap-2">
@@ -353,13 +355,13 @@ export function AddMovieModal({
                 value={lookupInput}
                 onChange={(e) => handleLookupChange(e.target.value)}
                 placeholder="e.g. Mungaru Male or https://youtube.com/watch?v=..."
-                className="flex-1 min-h-[40px] px-3 py-2 text-sm bg-neutral-50 border border-neutral-200 rounded-md focus:outline-none focus:border-[#171717]"
+                className="flex-1 min-h-[40px] px-3 py-2 text-sm text-[#171717] dark:text-neutral-100 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md placeholder:text-[#64748B] dark:placeholder:text-slate-500 focus:outline-none focus:border-[#171717] dark:focus:border-neutral-300"
               />
               <button
                 type="button"
                 onClick={handleResolve}
                 disabled={resolving}
-                className="min-h-[40px] px-3.5 py-2 text-xs font-medium bg-neutral-100 text-[#171717] border border-neutral-200 rounded-md hover:bg-neutral-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[40px] px-3.5 py-2 text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-[#171717] dark:text-neutral-100 border border-neutral-200 dark:border-neutral-700 rounded-md hover:bg-neutral-200 dark:hover:bg-neutral-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {resolving ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -373,7 +375,7 @@ export function AddMovieModal({
 
           {/* Live Thumbnail Preview */}
           {thumbnailUrl && (
-            <div className="flex items-center gap-3 p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg">
+            <div className="flex items-center gap-3 p-2.5 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg">
               <img
                 src={thumbnailUrl}
                 alt="Resolved movie thumbnail"
@@ -381,10 +383,10 @@ export function AddMovieModal({
                 className="w-24 aspect-video object-cover rounded bg-[#171717] shrink-0"
               />
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#171717] truncate">
+                <p className="text-xs font-medium text-[#171717] dark:text-neutral-100 truncate">
                   Direct YouTube Stream Attached
                 </p>
-                <p className="text-[11px] font-mono text-[#64748B] truncate">
+                <p className="text-[11px] font-mono text-[#64748B] dark:text-slate-400 truncate">
                   youtube.com/watch?v={youtubeId}
                 </p>
               </div>
@@ -394,19 +396,23 @@ export function AddMovieModal({
           {/* Metadata Fields */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#171717] mb-1">Movie Title</label>
+              <label className="block text-xs font-medium text-[#171717] dark:text-neutral-200 mb-1">
+                Movie Title
+              </label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Mungaru Male"
-                className="w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-neutral-200 rounded-md focus:outline-none focus:border-[#171717]"
+                className="w-full min-h-[40px] px-3 py-2 text-sm text-[#171717] dark:text-neutral-100 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md placeholder:text-[#64748B] dark:placeholder:text-slate-500 focus:outline-none focus:border-[#171717] dark:focus:border-neutral-300"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#171717] mb-1">Year</label>
+              <label className="block text-xs font-medium text-[#171717] dark:text-neutral-200 mb-1">
+                Year
+              </label>
               <input
                 type="number"
                 required
@@ -414,18 +420,20 @@ export function AddMovieModal({
                 max={2030}
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 text-sm font-mono tabular-nums bg-white border border-neutral-200 rounded-md focus:outline-none focus:border-[#171717]"
+                className="w-full min-h-[40px] px-3 py-2 text-sm font-mono tabular-nums text-[#171717] dark:text-neutral-100 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md focus:outline-none focus:border-[#171717] dark:focus:border-neutral-300"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[#171717] mb-1">Language</label>
+              <label className="block text-xs font-medium text-[#171717] dark:text-neutral-200 mb-1">
+                Language
+              </label>
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-neutral-200 rounded-md focus:outline-none focus:border-[#171717]"
+                className="w-full min-h-[40px] px-3 py-2 text-sm text-[#171717] dark:text-neutral-100 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md focus:outline-none focus:border-[#171717] dark:focus:border-neutral-300"
               >
                 <option value="Kannada">Kannada</option>
                 <option value="Hindi">Hindi</option>
@@ -437,7 +445,7 @@ export function AddMovieModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#171717] mb-1">
+              <label className="block text-xs font-medium text-[#171717] dark:text-neutral-200 mb-1">
                 Director / Channel
               </label>
               <input
@@ -445,14 +453,15 @@ export function AddMovieModal({
                 value={director}
                 onChange={(e) => setDirector(e.target.value)}
                 placeholder="e.g. Yograj Bhat"
-                className="w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-neutral-200 rounded-md focus:outline-none focus:border-[#171717]"
+                className="w-full min-h-[40px] px-3 py-2 text-sm text-[#171717] dark:text-neutral-100 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md placeholder:text-[#64748B] dark:placeholder:text-slate-500 focus:outline-none focus:border-[#171717] dark:focus:border-neutral-300"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#171717] mb-1">
-              Description <span className="font-normal text-[#64748B]">(auto-filled)</span>
+            <label className="block text-xs font-medium text-[#171717] dark:text-neutral-200 mb-1">
+              Description{' '}
+              <span className="font-normal text-[#64748B] dark:text-slate-400">(auto-filled)</span>
             </label>
             <textarea
               rows={2}
@@ -463,13 +472,13 @@ export function AddMovieModal({
                 setSynopsisTouched(Boolean(e.target.value.trim()));
               }}
               placeholder="Automatically fetched when you find a movie or paste a YouTube link..."
-              className="w-full px-3 py-2 text-sm bg-white border border-neutral-200 rounded-md focus:outline-none focus:border-[#171717]"
+              className="w-full px-3 py-2 text-sm text-[#171717] dark:text-neutral-100 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md placeholder:text-[#64748B] dark:placeholder:text-slate-500 focus:outline-none focus:border-[#171717] dark:focus:border-neutral-300"
             />
           </div>
 
           {storageMode === 'd1' && (
             <div>
-              <label className="block text-xs font-medium text-[#171717] mb-1">
+              <label className="block text-xs font-medium text-[#171717] dark:text-neutral-200 mb-1">
                 Your Name (optional)
               </label>
               <input
@@ -478,35 +487,43 @@ export function AddMovieModal({
                 value={contributorName}
                 onChange={(e) => setContributorName(e.target.value)}
                 placeholder="Community Member"
-                className="w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-neutral-200 rounded-md focus:outline-none focus:border-[#171717]"
+                className="w-full min-h-[40px] px-3 py-2 text-sm text-[#171717] dark:text-neutral-100 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md placeholder:text-[#64748B] dark:placeholder:text-slate-500 focus:outline-none focus:border-[#171717] dark:focus:border-neutral-300"
               />
             </div>
           )}
 
           {error && (
-            <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-md p-2.5">
+            <p
+              role="alert"
+              className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-md p-2.5"
+            >
               {error}
             </p>
           )}
 
-          <div className="pt-2 border-t border-neutral-100 flex items-center justify-between gap-3">
+          <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between gap-3">
             {storageMode === 'd1' ? (
-              <p className="text-xs text-[#64748B] truncate">
+              <p className="text-xs text-[#64748B] dark:text-slate-400 truncate">
                 Synced directly with Cloudflare D1
               </p>
             ) : user ? (
-              <p className="text-xs text-[#64748B] truncate">
-                Publishing as <span className="text-[#171717] font-medium">{user.displayName || user.email}</span>
+              <p className="text-xs text-[#64748B] dark:text-slate-400 truncate">
+                Publishing as{' '}
+                <span className="text-[#171717] dark:text-neutral-100 font-medium">
+                  {user.displayName || user.email}
+                </span>
               </p>
             ) : (
-              <p className="text-xs text-[#64748B]">Google sign-in required to publish</p>
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                Google sign-in required to publish
+              </p>
             )}
 
             {canPublishDirectly ? (
               <button
                 type="submit"
                 disabled={saving || savedNotice}
-                className="min-h-[40px] px-4 py-2 text-xs font-medium bg-[#171717] text-white rounded-md hover:bg-neutral-800 disabled:opacity-60 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[40px] px-4 py-2 text-xs font-medium bg-[#171717] text-white dark:bg-white dark:text-[#171717] rounded-md hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-60 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {savedNotice ? (
                   <>
@@ -527,7 +544,7 @@ export function AddMovieModal({
                 type="button"
                 onClick={handleSignIn}
                 disabled={signingIn}
-                className="min-h-[40px] px-4 py-2 text-xs font-medium bg-[#171717] text-white rounded-md hover:bg-neutral-800 disabled:opacity-60 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[40px] px-4 py-2 text-xs font-medium bg-[#171717] text-white dark:bg-white dark:text-[#171717] rounded-md hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-60 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {signingIn ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
                 <span>Sign in with Google</span>

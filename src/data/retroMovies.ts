@@ -20,6 +20,8 @@ export interface RetroMovie {
   isCommunityAdded?: boolean;
   addedByUid?: string;
   addedByName?: string;
+  views?: number;
+  createdAtMs?: number;
 }
 
 export interface TimelineEra {

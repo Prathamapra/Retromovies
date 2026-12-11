@@ -1,14 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Moon, Plus, Search, Sun } from 'lucide-react';
 import { RetroMovie } from '../data/retroMovies';
 
 interface HeroSectionProps {
   movies: RetroMovie[];
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
   onJumpToSearch: () => void;
   onOpenAddMovie: () => void;
 }
 
-export function HeroSection({ movies, onJumpToSearch, onOpenAddMovie }: HeroSectionProps) {
+export function HeroSection({
+  movies,
+  theme,
+  onToggleTheme,
+  onJumpToSearch,
+  onOpenAddMovie,
+}: HeroSectionProps) {
   const [parallaxOffset, setParallaxOffset] = useState(0);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
@@ -35,26 +43,33 @@ export function HeroSection({ movies, onJumpToSearch, onOpenAddMovie }: HeroSect
   const marqueeTitles = movies.slice(0, 14).map((m) => `${m.title} (${m.year}) · ${m.language}`);
 
   return (
-    <section id="top" className="hero-animated-bg pt-18 border-b border-neutral-200">
+    <section
+      id="top"
+      className="hero-animated-bg pt-18 border-b border-neutral-200 dark:border-neutral-800 transition-colors duration-200"
+    >
       <div className="max-w-[1200px] mx-auto px-6 py-6 lg:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           {/* Compact Typographic Identity */}
           <div className="lg:col-span-7 flex flex-col justify-center">
-            <p className="text-xs font-medium text-[#64748B] tracking-wide mb-1.5">
+            <p className="text-xs font-medium text-[#64748B] dark:text-slate-400 tracking-wide mb-1.5">
               Movies that you can watch for free.
             </p>
-            <h1 className="font-serif text-[clamp(1.85rem,3.2vw,2.75rem)] font-semibold leading-[1.12] tracking-tight text-[#171717] text-balance mb-3">
+            <h1 className="font-serif text-[clamp(1.85rem,3.2vw,2.75rem)] font-semibold leading-[1.12] tracking-tight text-[#171717] dark:text-neutral-100 text-balance mb-3">
               Retro Movies — Classic Kannada &amp; Hindi Cinema
             </h1>
-            <p className="text-sm text-[#64748B] leading-relaxed max-w-xl mb-5">
-              Direct YouTube screenings of Indian cinema classics—watch <span className="text-[#171717]">Vaastav</span>, <span className="text-[#171717]">Upendra</span>, and <span className="text-[#171717]">Swastik</span>, search web forums, or add movies you watch to update the archive.
+            <p className="text-sm text-[#64748B] dark:text-slate-400 leading-relaxed max-w-xl mb-5 dark:tracking-[0.005em]">
+              Direct YouTube screenings of Indian cinema classics—watch{' '}
+              <span className="text-[#171717] dark:text-neutral-100">Vaastav</span>,{' '}
+              <span className="text-[#171717] dark:text-neutral-100">Upendra</span>, and{' '}
+              <span className="text-[#171717] dark:text-neutral-100">Swastik</span>, search OMDb &amp;
+              YouTube, or add movies you watch to update the archive.
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={onOpenAddMovie}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#171717] text-white rounded-md hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#171717] text-white dark:bg-white dark:text-[#171717] rounded-md hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add a Movie</span>
@@ -63,17 +78,36 @@ export function HeroSection({ movies, onJumpToSearch, onOpenAddMovie }: HeroSect
               <button
                 type="button"
                 onClick={onJumpToSearch}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#171717] bg-white border border-neutral-300 rounded-md hover:border-[#171717] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#171717] dark:text-neutral-100 bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-md hover:border-[#171717] dark:hover:border-neutral-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5 text-[#64748B]" />
-                <span>Search Web Forums</span>
+                <Search className="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400" />
+                <span>Search Movies</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#171717] dark:text-neutral-100 bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-md hover:border-[#171717] dark:hover:border-neutral-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {theme === 'dark' ? (
+                  <>
+                    <Sun className="w-3.5 h-3.5 text-neutral-300" />
+                    <span>Light Mode</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-3.5 h-3.5 text-[#64748B]" />
+                    <span>Dark Mode</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
 
           {/* Compact Parallax Visual */}
           <div className="lg:col-span-5">
-            <div className="relative w-full h-[160px] sm:h-[190px] rounded-xl overflow-hidden border border-neutral-200 bg-[#171717]">
+            <div className="relative w-full h-[160px] sm:h-[190px] rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-[#171717]">
               {!heroImgFailed ? (
                 <img
                   src="/assets/aistudio/image_d0474240.png"
@@ -98,14 +132,14 @@ export function HeroSection({ movies, onJumpToSearch, onOpenAddMovie }: HeroSect
       </div>
 
       {/* Slim Dynamic Marquee */}
-      <div className="border-t border-neutral-200 bg-neutral-50 overflow-hidden py-2">
-        <div className="marquee-track text-[11px] font-mono text-[#64748B]">
+      <div className="border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 overflow-hidden py-2 transition-colors duration-200">
+        <div className="marquee-track text-[11px] font-mono text-[#64748B] dark:text-slate-400">
           {[0, 1].map((dup) => (
             <div key={dup} className="flex items-center gap-5 pr-5 whitespace-nowrap">
               {marqueeTitles.map((item) => (
                 <span key={`${dup}-${item}`} className="inline-flex items-center gap-5">
                   <span>{item}</span>
-                  <span aria-hidden="true" className="text-neutral-300">
+                  <span aria-hidden="true" className="text-neutral-300 dark:text-neutral-700">
                     /
                   </span>
                 </span>

@@ -163,15 +163,18 @@ export function WebSearchSection({
   return (
     <section
       id="web-search"
-      className="py-10 lg:py-14 bg-neutral-50 border-t border-b border-neutral-200 scroll-mt-16"
+      className="pt-22 pb-14 min-h-[75vh] bg-neutral-50 dark:bg-[#0a0a0a] border-b border-neutral-200 dark:border-neutral-800 transition-colors duration-200"
     >
       <div className="max-w-[1200px] mx-auto px-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[#171717]">
+            <p className="text-xs font-medium text-[#64748B] dark:text-slate-400 mb-1">
+              Movie Discovery
+            </p>
+            <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-[#171717] dark:text-neutral-100">
               Search OMDb &amp; YouTube
-            </h2>
-            <p className="text-xs sm:text-sm text-[#64748B] mt-1">
+            </h1>
+            <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 mt-1">
               Discover classic Indian movies via OMDb metadata with direct YouTube watch links and thumbnails.
             </p>
           </div>
@@ -180,11 +183,11 @@ export function WebSearchSection({
         {/* Search Form */}
         <form
           onSubmit={handleSubmit}
-          className="bg-white border border-neutral-200 rounded-xl p-3.5 sm:p-4"
+          className="bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 rounded-xl p-3.5 sm:p-4"
         >
           <div className="flex flex-col md:flex-row gap-2.5">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#64748B] dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 ref={inputRef}
                 type="text"
@@ -192,7 +195,7 @@ export function WebSearchSection({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by title or year e.g. Vaastav 1999, Upendra, Sholay..."
                 aria-label="Search classic Indian movies via OMDb and YouTube"
-                className="w-full min-h-[42px] pl-10 pr-4 py-2 text-sm text-[#171717] bg-neutral-50 border border-neutral-200 rounded-md placeholder:text-[#64748B] focus:outline-none focus:border-[#171717] focus:bg-white transition-colors"
+                className="w-full min-h-[42px] pl-10 pr-4 py-2 text-sm text-[#171717] dark:text-neutral-100 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md placeholder:text-[#64748B] dark:placeholder:text-slate-500 focus:outline-none focus:border-[#171717] dark:focus:border-neutral-300 focus:bg-white dark:focus:bg-neutral-950 transition-colors"
               />
             </div>
 
@@ -200,7 +203,7 @@ export function WebSearchSection({
               value={language}
               onChange={(e) => setLanguage(e.target.value as 'All' | 'Kannada' | 'Hindi')}
               aria-label="Filter web search by language"
-              className="min-h-[42px] px-3 py-2 text-sm text-[#171717] bg-neutral-50 border border-neutral-200 rounded-md focus:outline-none focus:border-[#171717] cursor-pointer"
+              className="min-h-[42px] px-3 py-2 text-sm text-[#171717] dark:text-neutral-100 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-md focus:outline-none focus:border-[#171717] dark:focus:border-neutral-300 cursor-pointer"
             >
               <option value="All">All Languages</option>
               <option value="Kannada">Kannada</option>
@@ -210,7 +213,7 @@ export function WebSearchSection({
             <button
               type="submit"
               disabled={loading}
-              className="min-h-[42px] px-5 py-2 text-xs font-medium bg-[#171717] text-white rounded-md hover:bg-neutral-800 disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[42px] px-5 py-2 text-xs font-medium bg-[#171717] text-white dark:bg-white dark:text-[#171717] rounded-md hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
             >
               {loading ? (
                 <>
@@ -223,8 +226,8 @@ export function WebSearchSection({
             </button>
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-neutral-100 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[#64748B] mr-1">Quick searches:</span>
+          <div className="mt-3 pt-2.5 border-t border-neutral-100 dark:border-neutral-800 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-[#64748B] dark:text-slate-400 mr-1">Quick searches:</span>
             {QUICK_QUERIES.map((preset) => (
               <button
                 key={preset.label}
@@ -234,7 +237,7 @@ export function WebSearchSection({
                   setLanguage(preset.lang as 'Kannada' | 'Hindi');
                   runSearch(preset.query, preset.lang as 'Kannada' | 'Hindi');
                 }}
-                className="px-2.5 py-1 text-xs font-medium text-[#171717] bg-neutral-100 hover:bg-neutral-200 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-2.5 py-1 text-xs font-medium text-[#171717] dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -248,12 +251,12 @@ export function WebSearchSection({
             {[0, 1, 2].map((skeleton) => (
               <div
                 key={skeleton}
-                className="border border-neutral-200 rounded-xl bg-white overflow-hidden animate-pulse"
+                className="border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-[#111111] overflow-hidden animate-pulse"
               >
-                <div className="aspect-video bg-neutral-200" />
+                <div className="aspect-video bg-neutral-200 dark:bg-neutral-800" />
                 <div className="p-4 space-y-2.5">
-                  <div className="h-3 w-20 bg-neutral-200 rounded" />
-                  <div className="h-4 w-3/4 bg-neutral-200 rounded" />
+                  <div className="h-3 w-20 bg-neutral-200 dark:bg-neutral-800 rounded" />
+                  <div className="h-4 w-3/4 bg-neutral-200 dark:bg-neutral-800 rounded" />
                 </div>
               </div>
             ))}
@@ -264,7 +267,7 @@ export function WebSearchSection({
         {!loading && error && (
           <div
             role="alert"
-            className="mt-6 p-4 border border-neutral-300 bg-white rounded-xl text-xs text-[#171717]"
+            className="mt-6 p-4 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#111111] rounded-xl text-xs text-[#171717] dark:text-neutral-200"
           >
             {error}
           </div>
@@ -273,11 +276,11 @@ export function WebSearchSection({
         {/* Discovered Results */}
         {!loading && results.length > 0 && (
           <div className="mt-8 space-y-6">
-            <div className="flex items-baseline justify-between border-b border-neutral-200 pb-2.5">
-              <p className="text-xs font-medium text-[#171717]">
+            <div className="flex items-baseline justify-between border-b border-neutral-200 dark:border-neutral-800 pb-2.5">
+              <p className="text-xs font-medium text-[#171717] dark:text-neutral-100">
                 Direct movie matches for “{lastSearchedQuery}”
               </p>
-              <span className="text-xs font-mono tabular-nums text-[#64748B]">
+              <span className="text-xs font-mono tabular-nums text-[#64748B] dark:text-slate-400">
                 {results.length} found
               </span>
             </div>
@@ -288,14 +291,14 @@ export function WebSearchSection({
                 return (
                   <article
                     key={movie.id}
-                    className="group flex flex-col border border-neutral-200 rounded-xl overflow-hidden bg-white hover:border-[#171717] transition-colors"
+                    className="group flex flex-col border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden bg-white dark:bg-[#111111] hover:border-[#171717] dark:hover:border-neutral-500 transition-colors"
                   >
                     <button
                       type="button"
                       onClick={() => onSelectMovie(movie, results)}
-                      className="text-left flex flex-col flex-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]"
+                      className="text-left flex flex-col flex-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717] dark:focus-visible:outline-white"
                     >
-                      <div className="relative aspect-video w-full border-b border-neutral-200 overflow-hidden bg-[#171717]">
+                      <div className="relative aspect-video w-full border-b border-neutral-200 dark:border-neutral-800 overflow-hidden bg-[#171717]">
                         <FilmVisual movie={movie} />
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
                           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-white bg-[#171717]/90 px-3 py-1.5 rounded-md">
@@ -306,24 +309,26 @@ export function WebSearchSection({
                       </div>
 
                       <div className="p-4 flex-1 flex flex-col gap-1.5">
-                        <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-[#64748B]">
+                        <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-[#64748B] dark:text-slate-400">
                           <span>{movie.year}</span>
                           <span aria-hidden="true">·</span>
                           <span className="font-sans">{movie.language}</span>
                         </div>
-                        <h3 className="font-serif text-lg font-semibold text-[#171717] line-clamp-1">
+                        <h3 className="font-serif text-lg font-semibold text-[#171717] dark:text-neutral-100 line-clamp-1">
                           {movie.title}
                         </h3>
-                        <p className="text-xs text-[#64748B] line-clamp-2">{movie.synopsis}</p>
+                        <p className="text-xs text-[#64748B] dark:text-slate-400 line-clamp-2 dark:tracking-[0.005em]">
+                          {movie.synopsis}
+                        </p>
                       </div>
                     </button>
 
-                    <div className="px-4 py-2.5 border-t border-neutral-100 flex items-center justify-between gap-2">
+                    <div className="px-4 py-2.5 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between gap-2">
                       <a
                         href={movie.youtubeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#171717] hover:text-[#64748B] underline underline-offset-4 whitespace-nowrap"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#171717] dark:text-neutral-100 hover:text-[#64748B] dark:hover:text-slate-300 underline underline-offset-4 whitespace-nowrap"
                       >
                         <span>Watch Movie</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
@@ -334,7 +339,7 @@ export function WebSearchSection({
                           type="button"
                           disabled={addState === 'saving' || addState === 'saved'}
                           onClick={() => handleAddResultToSite(movie)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-neutral-100 hover:bg-[#171717] hover:text-white text-[#171717] rounded transition-colors whitespace-nowrap cursor-pointer disabled:opacity-70"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-neutral-100 dark:bg-neutral-800 hover:bg-[#171717] dark:hover:bg-white hover:text-white dark:hover:text-[#171717] text-[#171717] dark:text-neutral-100 rounded transition-colors whitespace-nowrap cursor-pointer disabled:opacity-70"
                         >
                           {addState === 'saved' ? (
                             <>
@@ -358,15 +363,15 @@ export function WebSearchSection({
             </div>
 
             {sources.length > 0 && (
-              <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs">
-                <span className="font-mono text-[#64748B]">Sources:</span>
+              <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs">
+                <span className="font-mono text-[#64748B] dark:text-slate-400">Sources:</span>
                 {sources.map((src) => (
                   <a
                     key={src.uri}
                     href={src.uri}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[#171717] hover:text-[#64748B] underline underline-offset-4 max-w-[220px] truncate"
+                    className="inline-flex items-center gap-1 text-[#171717] dark:text-neutral-200 hover:text-[#64748B] dark:hover:text-slate-400 underline underline-offset-4 max-w-[220px] truncate"
                   >
                     <span className="truncate">{src.title}</span>
                     <ArrowUpRight className="w-3 h-3 shrink-0" />
