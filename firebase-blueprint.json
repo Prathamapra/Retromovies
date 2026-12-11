@@ -1,0 +1,103 @@
+{
+  "entities": {
+    "Movie": {
+      "title": "Movie",
+      "description": "A retro Indian film entry added to the Retro Movies public catalog with a direct YouTube watch URL and thumbnail.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Official title of the retro movie.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "year": {
+          "type": "integer",
+          "description": "Release year of the film (1930-2030)."
+        },
+        "language": {
+          "type": "string",
+          "description": "Primary language of the film, such as Kannada or Hindi.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "director": {
+          "type": "string",
+          "description": "Director name or classic archive attribution.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "youtubeId": {
+          "type": "string",
+          "description": "11-character YouTube video identifier.",
+          "minLength": 11,
+          "maxLength": 11,
+          "pattern": "^[a-zA-Z0-9_-]{11}$"
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "description": "Direct YouTube watch URL for the movie.",
+          "minLength": 25,
+          "maxLength": 200
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "Direct YouTube thumbnail image URL.",
+          "minLength": 20,
+          "maxLength": 200
+        },
+        "synopsis": {
+          "type": "string",
+          "description": "Concise 1-2 sentence film summary.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "sourceLabel": {
+          "type": "string",
+          "description": "Attribution label for where the film was indexed or added.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "addedByUid": {
+          "type": "string",
+          "description": "UID of the signed-in user who added this film.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "addedByName": {
+          "type": "string",
+          "description": "Public display label of the contributor.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the film was added."
+        }
+      },
+      "required": [
+        "title",
+        "year",
+        "language",
+        "director",
+        "youtubeId",
+        "youtubeUrl",
+        "thumbnailUrl",
+        "synopsis",
+        "sourceLabel",
+        "addedByUid",
+        "addedByName",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/movies/{movieId}": {
+      "schema": {
+        "$ref": "#/entities/Movie"
+      },
+      "description": "Shared public catalog of user-contributed retro movies synced across the entire site."
+    }
+  }
+}

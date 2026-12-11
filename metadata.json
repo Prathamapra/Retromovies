@@ -1,0 +1,6 @@
+{
+  "name": "Retro Movies",
+  "description": "Movies that you can watch for free — curated classic Kannada and Hindi Indian cinema available on YouTube.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
