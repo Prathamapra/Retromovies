@@ -99,7 +99,13 @@ export default function App() {
             youtubeId: item.youtubeId || null,
             youtubeUrl: item.youtubeUrl,
             thumbnailUrl: item.thumbnailUrl || null,
-            synopsis: item.synopsis || '',
+            synopsis:
+              item.synopsis?.trim() ||
+              `${item.title} (${year}) is a classic ${item.language || 'Indian'} feature film${
+                item.director && item.director !== 'Classic Archive'
+                  ? ` directed by ${item.director}`
+                  : ''
+              }.`,
             curatorNote: item.sourceLabel || 'Community Addition',
             sourceLabel: item.sourceLabel || 'Community Addition',
             isCommunityAdded: true,
@@ -147,7 +153,15 @@ export default function App() {
             youtubeId: data.youtubeId ? String(data.youtubeId) : null,
             youtubeUrl: String(data.youtubeUrl || ''),
             thumbnailUrl: data.thumbnailUrl ? String(data.thumbnailUrl) : null,
-            synopsis: String(data.synopsis || ''),
+            synopsis:
+              String(data.synopsis || '').trim() ||
+              `${String(data.title || 'Untitled')} (${year}) is a classic ${String(
+                data.language || 'Indian'
+              )} feature film${
+                data.director && String(data.director) !== 'Classic Archive'
+                  ? ` directed by ${String(data.director)}`
+                  : ''
+              }.`,
             curatorNote: String(data.sourceLabel || 'Community Addition'),
             sourceLabel: String(data.sourceLabel || 'Community Addition'),
             isCommunityAdded: true,

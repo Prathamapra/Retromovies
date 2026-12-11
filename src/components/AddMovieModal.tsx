@@ -123,11 +123,15 @@ export function AddMovieModal({
   const [youtubeId, setYoutubeId] = useState('');
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [synopsis, setSynopsis] = useState('');
+  const [synopsisTouched, setSynopsisTouched] = useState(false);
   const [contributorName, setContributorName] = useState('');
 
   if (!open) return null;
 
-  const resolveInput = async (rawQuery: string): Promise<string | null> => {
+  const resolveInput = async (
+    rawQuery: string,
+    titleHint?: string
+  ): Promise<{ youtubeId: string; synopsis?: string; suggestedTitle?: string; director?: string } | null> => {
     const query = rawQuery.trim();
     if (query.length < 2) {
       setError('Enter a movie name or paste a YouTube watch link first.');
@@ -146,12 +150,16 @@ export function AddMovieModal({
       const res = await fetch('/api/resolve-movie', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ input: query, language }),
+        body: JSON.stringify({
+          input: query,
+          language,
+          title: (titleHint ?? title).trim() || undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
         if (clientDirectId) {
-          return clientDirectId;
+          return { youtubeId: clientDirectId };
         }
         throw new Error(data.error || 'Could not resolve that YouTube movie.');
       }
@@ -160,13 +168,32 @@ export function AddMovieModal({
       if (!title.trim() && data.suggestedTitle && data.suggestedTitle !== query) {
         setTitle(String(data.suggestedTitle).split('|')[0].trim().slice(0, 120));
       }
-      if (!director.trim() && data.channelName) {
-        setDirector(String(data.channelName).slice(0, 80));
+      if (data.suggestedYear && Number(data.suggestedYear) >= 1930 && Number(data.suggestedYear) <= 2030) {
+        setYear(String(data.suggestedYear));
       }
-      return String(data.youtubeId);
+      if (
+        data.suggestedLanguage &&
+        ['Kannada', 'Hindi', 'Tamil', 'Telugu', 'Malayalam', 'Marathi'].includes(
+          String(data.suggestedLanguage)
+        )
+      ) {
+        setLanguage(String(data.suggestedLanguage));
+      }
+      if ((!director.trim() || director === 'Classic Archive') && (data.director || data.channelName)) {
+        setDirector(String(data.director || data.channelName).slice(0, 80));
+      }
+      if ((!synopsisTouched || !synopsis.trim()) && data.synopsis) {
+        setSynopsis(String(data.synopsis).slice(0, 400));
+      }
+      return {
+        youtubeId: String(data.youtubeId),
+        synopsis: data.synopsis ? String(data.synopsis) : undefined,
+        suggestedTitle: data.suggestedTitle ? String(data.suggestedTitle) : undefined,
+        director: data.director ? String(data.director) : undefined,
+      };
     } catch (err: unknown) {
       if (clientDirectId) {
-        return clientDirectId;
+        return { youtubeId: clientDirectId };
       }
       setError(err instanceof Error ? err.message : 'Unable to resolve YouTube video.');
       return null;
@@ -186,7 +213,7 @@ export function AddMovieModal({
       setYoutubeId(directId);
       setThumbnailUrl(ytThumb(directId));
       setError(null);
-      if (!title.trim()) {
+      if (!title.trim() || !synopsis.trim()) {
         void resolveInput(value);
       }
     }
@@ -214,13 +241,28 @@ export function AddMovieModal({
     }
 
     let finalYoutubeId = youtubeId.trim() || extractClientYoutubeId(lookupInput) || '';
+    let resolvedSynopsis = synopsis.trim();
+    let resolvedTitle = title.trim();
+    let resolvedDirector = director.trim();
+
     if (!/^[a-zA-Z0-9_-]{11}$/.test(finalYoutubeId)) {
-      const resolvedId = await resolveInput(lookupInput.trim() || title.trim());
-      if (!resolvedId) return;
-      finalYoutubeId = resolvedId;
+      const resolved = await resolveInput(lookupInput.trim() || resolvedTitle);
+      if (!resolved) return;
+      finalYoutubeId = resolved.youtubeId;
+      if (!resolvedSynopsis && resolved.synopsis) resolvedSynopsis = resolved.synopsis;
+      if (!resolvedTitle && resolved.suggestedTitle) resolvedTitle = resolved.suggestedTitle;
+      if (!resolvedDirector && resolved.director) resolvedDirector = resolved.director;
+    } else if (!resolvedSynopsis) {
+      const resolved = await resolveInput(
+        `https://www.youtube.com/watch?v=${finalYoutubeId}`,
+        resolvedTitle
+      );
+      if (resolved?.synopsis) resolvedSynopsis = resolved.synopsis;
+      if (!resolvedTitle && resolved?.suggestedTitle) resolvedTitle = resolved.suggestedTitle;
+      if (!resolvedDirector && resolved?.director) resolvedDirector = resolved.director;
     }
 
-    if (!title.trim()) {
+    if (!resolvedTitle) {
       setError('Please enter the movie name.');
       return;
     }
@@ -231,23 +273,27 @@ export function AddMovieModal({
       return;
     }
 
+    const fallbackDescription = `${resolvedTitle} (${parsedYear}) is a classic ${language} feature film${
+      resolvedDirector && resolvedDirector !== 'Classic Archive' ? ` directed by ${resolvedDirector}` : ''
+    }, available to watch free on YouTube.`;
+
     setSaving(true);
     setError(null);
     try {
       await saveMovieToSiteCatalog({
-        title,
+        title: resolvedTitle,
         year: parsedYear,
         language,
-        director: director || 'Classic Archive',
+        director: resolvedDirector || 'Classic Archive',
         youtubeId: finalYoutubeId,
-        synopsis: synopsis || `Added to Retro Movies (${language}, ${parsedYear}).`,
+        synopsis: resolvedSynopsis || fallbackDescription,
         sourceLabel: 'Community Addition',
         storageMode,
         user,
         addedByName: contributorName || undefined,
       });
       setSavedNotice(true);
-      onAdded?.(title.trim());
+      onAdded?.(resolvedTitle);
       setTimeout(() => {
         setSavedNotice(false);
         setTitle('');
@@ -256,6 +302,7 @@ export function AddMovieModal({
         setYoutubeId('');
         setThumbnailUrl('');
         setSynopsis('');
+        setSynopsisTouched(false);
         onClose();
       }, 700);
     } catch (err: unknown) {
@@ -405,14 +452,17 @@ export function AddMovieModal({
 
           <div>
             <label className="block text-xs font-medium text-[#171717] mb-1">
-              Short Note (optional)
+              Description <span className="font-normal text-[#64748B]">(auto-filled)</span>
             </label>
             <textarea
               rows={2}
               maxLength={400}
               value={synopsis}
-              onChange={(e) => setSynopsis(e.target.value)}
-              placeholder="Why this film belongs in Retro Movies..."
+              onChange={(e) => {
+                setSynopsis(e.target.value);
+                setSynopsisTouched(Boolean(e.target.value.trim()));
+              }}
+              placeholder="Automatically fetched when you find a movie or paste a YouTube link..."
               className="w-full px-3 py-2 text-sm bg-white border border-neutral-200 rounded-md focus:outline-none focus:border-[#171717]"
             />
           </div>

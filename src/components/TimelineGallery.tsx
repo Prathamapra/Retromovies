@@ -232,7 +232,7 @@ export function TimelineGallery({
                               </div>
                             </div>
 
-                            {/* Minimal Title, Year, Language */}
+                            {/* Title, Year, Language & Automatic Description */}
                             <div className="p-4 flex-1 flex flex-col justify-between gap-2">
                               <div>
                                 <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-[#64748B]">
@@ -246,6 +246,11 @@ export function TimelineGallery({
                                 <h4 className="font-serif text-lg font-semibold text-[#171717] mt-1 group-hover:text-[#64748B] transition-colors line-clamp-1">
                                   {movie.title}
                                 </h4>
+
+                                <p className="text-xs text-[#64748B] mt-1.5 line-clamp-2 leading-relaxed">
+                                  {movie.synopsis ||
+                                    `${movie.title} (${movie.year}) is a classic ${movie.language} feature film directed by ${movie.director}.`}
+                                </p>
                               </div>
                             </div>
                           </button>

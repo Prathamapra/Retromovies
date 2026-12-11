@@ -4,8 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
-  extractYoutubeId,
-  resolveYoutubeVideo,
+  resolveMovieWithDescription,
   searchOmdbAndYoutube,
 } from './functions/api/_shared';
 
@@ -53,17 +52,19 @@ async function startServer() {
   app.post('/api/resolve-movie', async (req, res) => {
     const input = typeof req.body?.input === 'string' ? req.body.input.trim() : '';
     const language = typeof req.body?.language === 'string' ? req.body.language.trim() : '';
+    const titleHint = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
 
     if (!input || input.length < 2) {
       res.status(400).json({ error: 'Enter a movie title or YouTube link.' });
       return;
     }
 
-    const searchInput = extractYoutubeId(input)
-      ? input
-      : `${input} ${language} full movie`.trim();
-
-    const resolved = await resolveYoutubeVideo(searchInput);
+    const resolved = await resolveMovieWithDescription(
+      input,
+      language,
+      process.env.OMDB_API_KEY,
+      titleHint || undefined
+    );
     if (!resolved) {
       res.status(404).json({
         error:
@@ -72,13 +73,7 @@ async function startServer() {
       return;
     }
 
-    res.json({
-      youtubeId: resolved.youtubeId,
-      youtubeUrl: resolved.youtubeUrl,
-      thumbnailUrl: resolved.thumbnailUrl,
-      suggestedTitle: resolved.oembedTitle || input,
-      channelName: resolved.oembedAuthor || 'YouTube Archive',
-    });
+    res.json(resolved);
   });
 
   if (!isProduction) {
