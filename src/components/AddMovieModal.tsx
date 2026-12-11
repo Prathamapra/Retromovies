@@ -1,8 +1,8 @@
 import { FormEvent, useState } from 'react';
-import { User, signInWithPopup } from 'firebase/auth';
+import { User } from 'firebase/auth';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Check, Loader2, Search, X } from 'lucide-react';
-import { OperationType, auth, db, googleProvider, handleFirestoreError } from '../firebase';
+import { OperationType, db, handleFirestoreError, signInWithGoogle } from '../firebase';
 import { ytThumb, ytWatch } from '../data/retroMovies';
 
 interface AddMovieModalProps {
@@ -10,6 +10,20 @@ interface AddMovieModalProps {
   user: User | null;
   onClose: () => void;
   onAdded?: (title: string) => void;
+}
+
+function extractClientYoutubeId(input: string): string | null {
+  const trimmed = input.trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})/,
+    /[?&]v=([A-Za-z0-9_-]{11})/,
+  ];
+  for (const pattern of patterns) {
+    const match = trimmed.match(pattern);
+    if (match?.[1]) return match[1];
+  }
+  return null;
 }
 
 export async function saveMovieToSiteCatalog(params: {
@@ -72,11 +86,17 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
 
   if (!open) return null;
 
-  const handleResolve = async () => {
-    const query = lookupInput.trim() || title.trim();
+  const resolveInput = async (rawQuery: string): Promise<string | null> => {
+    const query = rawQuery.trim();
     if (query.length < 2) {
       setError('Enter a movie name or paste a YouTube watch link first.');
-      return;
+      return null;
+    }
+
+    const clientDirectId = extractClientYoutubeId(query);
+    if (clientDirectId) {
+      setYoutubeId(clientDirectId);
+      setThumbnailUrl(ytThumb(clientDirectId));
     }
 
     setResolving(true);
@@ -89,20 +109,45 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
       });
       const data = await res.json();
       if (!res.ok) {
+        if (clientDirectId) {
+          return clientDirectId;
+        }
         throw new Error(data.error || 'Could not resolve that YouTube movie.');
       }
       setYoutubeId(data.youtubeId);
       setThumbnailUrl(data.thumbnailUrl);
-      if (!title.trim() && data.suggestedTitle) {
+      if (!title.trim() && data.suggestedTitle && data.suggestedTitle !== query) {
         setTitle(String(data.suggestedTitle).split('|')[0].trim().slice(0, 120));
       }
       if (!director.trim() && data.channelName) {
         setDirector(String(data.channelName).slice(0, 80));
       }
+      return String(data.youtubeId);
     } catch (err: unknown) {
+      if (clientDirectId) {
+        return clientDirectId;
+      }
       setError(err instanceof Error ? err.message : 'Unable to resolve YouTube video.');
+      return null;
     } finally {
       setResolving(false);
+    }
+  };
+
+  const handleResolve = async () => {
+    await resolveInput(lookupInput.trim() || title.trim());
+  };
+
+  const handleLookupChange = (value: string) => {
+    setLookupInput(value);
+    const directId = extractClientYoutubeId(value);
+    if (directId) {
+      setYoutubeId(directId);
+      setThumbnailUrl(ytThumb(directId));
+      setError(null);
+      if (!title.trim()) {
+        void resolveInput(value);
+      }
     }
   };
 
@@ -110,7 +155,7 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
     setSigningIn(true);
     setError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGoogle();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Sign-in cancelled.');
     } finally {
@@ -125,12 +170,15 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
       return;
     }
 
+    let finalYoutubeId = youtubeId.trim() || extractClientYoutubeId(lookupInput) || '';
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(finalYoutubeId)) {
+      const resolvedId = await resolveInput(lookupInput.trim() || title.trim());
+      if (!resolvedId) return;
+      finalYoutubeId = resolvedId;
+    }
+
     if (!title.trim()) {
       setError('Please enter the movie name.');
-      return;
-    }
-    if (!/^[a-zA-Z0-9_-]{11}$/.test(youtubeId.trim())) {
-      setError('Click "Find Thumbnail & Link" to attach a valid YouTube movie.');
       return;
     }
 
@@ -148,7 +196,7 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
         year: parsedYear,
         language,
         director: director || 'Classic Archive',
-        youtubeId: youtubeId.trim(),
+        youtubeId: finalYoutubeId,
         synopsis: synopsis || `Added to Retro Movies (${language}, ${parsedYear}).`,
         sourceLabel: 'Community Addition',
         user,
@@ -211,7 +259,7 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
               <input
                 type="text"
                 value={lookupInput}
-                onChange={(e) => setLookupInput(e.target.value)}
+                onChange={(e) => handleLookupChange(e.target.value)}
                 placeholder="e.g. Mungaru Male or https://youtube.com/watch?v=..."
                 className="flex-1 min-h-[40px] px-3 py-2 text-sm bg-neutral-50 border border-neutral-200 rounded-md focus:outline-none focus:border-[#171717]"
               />

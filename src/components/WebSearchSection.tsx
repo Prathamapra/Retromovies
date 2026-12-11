@@ -1,7 +1,7 @@
 import { FormEvent, useState } from 'react';
-import { User, signInWithPopup } from 'firebase/auth';
+import { User } from 'firebase/auth';
 import { ArrowUpRight, Check, Loader2, Play, Plus, Search } from 'lucide-react';
-import { auth, googleProvider } from '../firebase';
+import { signInWithGoogle } from '../firebase';
 import { RetroMovie, getDecadeForYear } from '../data/retroMovies';
 import { saveMovieToSiteCatalog } from './AddMovieModal';
 import { FilmVisual } from './FilmVisual';
@@ -118,9 +118,10 @@ export function WebSearchSection({
     let activeUser = currentUser;
     if (!activeUser) {
       try {
-        const cred = await signInWithPopup(auth, googleProvider);
-        activeUser = cred.user;
-      } catch {
+        activeUser = await signInWithGoogle();
+        if (!activeUser) return;
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Google sign-in failed.');
         return;
       }
     }

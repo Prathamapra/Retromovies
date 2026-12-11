@@ -42,43 +42,94 @@ interface DiscoveredMovie {
 
 function extractYoutubeId(url: string): string | null {
   if (!url) return null;
+  const trimmed = url.trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(trimmed)) {
+    return trimmed;
+  }
   const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/,
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})/,
     /[?&]v=([A-Za-z0-9_-]{11})/,
   ];
   for (const pattern of patterns) {
-    const match = url.match(pattern);
+    const match = trimmed.match(pattern);
     if (match?.[1]) return match[1];
   }
   return null;
 }
 
-async function verifyYoutubeId(id: string): Promise<ResolvedYoutube | null> {
+async function fetchMetadataFallback(id: string): Promise<{ title?: string; author?: string }> {
   try {
     const watchUrl = `https://www.youtube.com/watch?v=${id}`;
-    const res = await fetch(
+    const oe = await fetch(
       `https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`,
       { signal: AbortSignal.timeout(4000) }
     );
-    if (!res.ok) return null;
-    const meta = (await res.json()) as { title?: string; author_name?: string };
+    if (oe.ok) {
+      const meta = (await oe.json()) as { title?: string; author_name?: string };
+      return { title: meta.title, author: meta.author_name };
+    }
+  } catch {
+    // Ignore oEmbed failure (e.g. 401 when uploader disables embeds)
+  }
+
+  try {
+    const watchUrl = `https://www.youtube.com/watch?v=${id}`;
+    const ne = await fetch(
+      `https://noembed.com/embed?url=${encodeURIComponent(watchUrl)}`,
+      { signal: AbortSignal.timeout(4000) }
+    );
+    if (ne.ok) {
+      const meta = (await ne.json()) as { title?: string; author_name?: string; error?: string };
+      if (!meta.error) {
+        return { title: meta.title, author: meta.author_name };
+      }
+    }
+  } catch {
+    // Ignore noembed failure
+  }
+
+  return {};
+}
+
+async function verifyYoutubeId(id: string, trustDirectId = false): Promise<ResolvedYoutube | null> {
+  const watchUrl = `https://www.youtube.com/watch?v=${id}`;
+  const thumbnailUrl = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+
+  const meta = await fetchMetadataFallback(id);
+  if (meta.title || trustDirectId) {
     return {
       youtubeId: id,
       youtubeUrl: watchUrl,
-      thumbnailUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+      thumbnailUrl,
       oembedTitle: meta.title,
-      oembedAuthor: meta.author_name,
+      oembedAuthor: meta.author,
     };
-  } catch {
-    return null;
   }
+
+  // Verify thumbnail exists if oEmbed failed (e.g. embed-disabled full movie)
+  try {
+    const thumbRes = await fetch(thumbnailUrl, {
+      method: 'HEAD',
+      signal: AbortSignal.timeout(3500),
+    });
+    if (thumbRes.ok) {
+      return {
+        youtubeId: id,
+        youtubeUrl: watchUrl,
+        thumbnailUrl,
+      };
+    }
+  } catch {
+    // Fall through
+  }
+
+  return null;
 }
 
 async function resolveYoutubeVideo(queryOrUrl: string): Promise<ResolvedYoutube | null> {
   const directId = extractYoutubeId(queryOrUrl);
   if (directId) {
-    const verified = await verifyYoutubeId(directId);
-    if (verified) return verified;
+    return await verifyYoutubeId(directId, true);
   }
 
   try {
@@ -94,7 +145,7 @@ async function resolveYoutubeVideo(queryOrUrl: string): Promise<ResolvedYoutube 
 
     const ids = [...new Set([...html.matchAll(/"videoId":"([A-Za-z0-9_-]{11})"/g)].map((m) => m[1]))];
     for (const candidateId of ids.slice(0, 5)) {
-      const verified = await verifyYoutubeId(candidateId);
+      const verified = await verifyYoutubeId(candidateId, false);
       if (verified) return verified;
     }
   } catch {
