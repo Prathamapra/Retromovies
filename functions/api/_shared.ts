@@ -9,7 +9,10 @@ export interface D1Database {
 }
 
 export interface Env {
-  DB: D1Database;
+  DB?: D1Database;
+  ASSETS?: {
+    fetch(request: Request): Promise<Response>;
+  };
   GEMINI_API_KEY?: string;
 }
 
