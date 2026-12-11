@@ -7,7 +7,7 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application"
   }
-   To connect your Cloudflare D1 database, uncomment below and paste your D1 Database ID:
+
    ,"d1_databases": [
      {
        "binding": "DB",
