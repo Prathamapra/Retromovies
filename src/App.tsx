@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, ErrorInfo, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import { collection, deleteDoc, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { AboutAndFooter } from './components/AboutAndFooter';
-import { AddMovieModal } from './components/AddMovieModal';
+import { AddMovieModal, StorageMode } from './components/AddMovieModal';
 import { HeroSection } from './components/HeroSection';
 import { LightboxModal } from './components/LightboxModal';
 import { Navbar } from './components/Navbar';
@@ -16,7 +16,10 @@ import { WebSearchSection } from './components/WebSearchSection';
 import { CURATED_MOVIES, RetroMovie, getDecadeForYear } from './data/retroMovies';
 import { OperationType, auth, db, handleFirestoreError } from './firebase';
 
-class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; message: string }> {
+class ErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean; message: string }
+> {
   constructor(props: { children: ReactNode }) {
     super(props);
     this.state = { hasError: false, message: '' };
@@ -52,21 +55,77 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
   }
 }
 
+interface ApiMovieItem {
+  id: string;
+  title: string;
+  year: number;
+  language: string;
+  director: string;
+  youtubeId?: string;
+  youtubeUrl: string;
+  thumbnailUrl?: string;
+  synopsis?: string;
+  sourceLabel?: string;
+  addedByName?: string;
+}
+
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [storageMode, setStorageMode] = useState<StorageMode>('firebase');
   const [communityMovies, setCommunityMovies] = useState<RetroMovie[]>([]);
   const [activeMovie, setActiveMovie] = useState<RetroMovie | null>(null);
   const [activePlaylist, setActivePlaylist] = useState<RetroMovie[]>([]);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    return onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
-    });
+  const fetchD1Movies = useCallback(async () => {
+    try {
+      const res = await fetch('/api/movies');
+      if (!res.ok) return;
+      const data = (await res.json()) as { provider?: string; movies?: ApiMovieItem[] };
+      if (data.provider === 'd1') {
+        setStorageMode('d1');
+        const loaded: RetroMovie[] = (data.movies || []).map((item) => {
+          const year = typeof item.year === 'number' ? item.year : 1995;
+          return {
+            id: item.id,
+            title: item.title,
+            year,
+            decade: getDecadeForYear(year),
+            language: item.language || 'Indian Cinema',
+            director: item.director || 'Classic Archive',
+            runtime: 'Full Feature',
+            frameCode: 'D1',
+            youtubeId: item.youtubeId || null,
+            youtubeUrl: item.youtubeUrl,
+            thumbnailUrl: item.thumbnailUrl || null,
+            synopsis: item.synopsis || '',
+            curatorNote: item.sourceLabel || 'Community Addition',
+            sourceLabel: item.sourceLabel || 'Community Addition',
+            isCommunityAdded: true,
+            addedByName: item.addedByName || 'Member',
+          };
+        });
+        setCommunityMovies(loaded);
+      }
+    } catch {
+      // Keep default firebase mode when /api/movies is not D1
+    }
   }, []);
 
   useEffect(() => {
+    void fetchD1Movies();
+  }, [fetchD1Movies]);
+
+  useEffect(() => {
+    if (storageMode !== 'firebase') return;
+    return onAuthStateChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser);
+    });
+  }, [storageMode]);
+
+  useEffect(() => {
+    if (storageMode !== 'firebase') return;
     const moviesRef = collection(db, 'movies');
     const liveQuery = query(moviesRef, orderBy('createdAt', 'desc'), limit(50));
 
@@ -104,7 +163,7 @@ export default function App() {
     );
 
     return unsubscribe;
-  }, []);
+  }, [storageMode]);
 
   const allMovies = useMemo(() => {
     const seenIds = new Set<string>();
@@ -136,6 +195,20 @@ export default function App() {
   };
 
   const handleRemoveMovie = async (movieId: string) => {
+    if (storageMode === 'd1') {
+      try {
+        const res = await fetch(`/api/movies?id=${encodeURIComponent(movieId)}`, {
+          method: 'DELETE',
+        });
+        if (res.ok) {
+          void fetchD1Movies();
+        }
+      } catch (err) {
+        console.error('Failed to delete movie from D1:', err);
+      }
+      return;
+    }
+
     try {
       await deleteDoc(doc(db, 'movies', movieId));
     } catch (error) {
@@ -158,6 +231,7 @@ export default function App() {
           <TimelineGallery
             movies={allMovies}
             currentUser={user}
+            storageMode={storageMode}
             onSelectMovie={handleSelectMovie}
             onOpenAddMovie={() => setAddModalOpen(true)}
             onRemoveMovie={handleRemoveMovie}
@@ -166,7 +240,11 @@ export default function App() {
           <WebSearchSection
             inputRef={searchInputRef}
             currentUser={user}
+            storageMode={storageMode}
             onSelectMovie={handleSelectMovie}
+            onMovieAdded={() => {
+              if (storageMode === 'd1') void fetchD1Movies();
+            }}
           />
 
           <AboutAndFooter />
@@ -182,8 +260,10 @@ export default function App() {
         <AddMovieModal
           open={addModalOpen}
           user={user}
+          storageMode={storageMode}
           onClose={() => setAddModalOpen(false)}
           onAdded={() => {
+            if (storageMode === 'd1') void fetchD1Movies();
             const archive = document.querySelector('#archive');
             archive?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }}

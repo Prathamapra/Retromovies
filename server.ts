@@ -174,6 +174,10 @@ async function startServer() {
   const app = express();
   app.use(express.json());
 
+  app.get('/api/movies', (_req, res) => {
+    res.json({ provider: 'firebase', movies: [] });
+  });
+
   app.post('/api/search-movies', async (req, res) => {
     const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
     const language = typeof req.body?.language === 'string' ? req.body.language.trim() : 'All';

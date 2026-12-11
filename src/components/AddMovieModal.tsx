@@ -5,9 +5,12 @@ import { Check, Loader2, Search, X } from 'lucide-react';
 import { OperationType, db, handleFirestoreError, signInWithGoogle } from '../firebase';
 import { ytThumb, ytWatch } from '../data/retroMovies';
 
+export type StorageMode = 'firebase' | 'd1';
+
 interface AddMovieModalProps {
   open: boolean;
   user: User | null;
+  storageMode: StorageMode;
   onClose: () => void;
   onAdded?: (title: string) => void;
 }
@@ -34,8 +37,39 @@ export async function saveMovieToSiteCatalog(params: {
   youtubeId: string;
   synopsis: string;
   sourceLabel: string;
-  user: User;
+  storageMode: StorageMode;
+  user: User | null;
+  addedByName?: string;
 }) {
+  if (params.storageMode === 'd1') {
+    const res = await fetch('/api/movies', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: params.title.trim().slice(0, 140),
+        year: Math.min(2030, Math.max(1930, Math.round(params.year))),
+        language: params.language.trim().slice(0, 40) || 'Indian Cinema',
+        director: (params.director.trim() || 'Classic Archive').slice(0, 100),
+        youtubeId: params.youtubeId,
+        synopsis: (
+          params.synopsis.trim() ||
+          `Classic ${params.language} feature film added by the Retro Movies community.`
+        ).slice(0, 400),
+        sourceLabel: (params.sourceLabel.trim() || 'Community Addition').slice(0, 120),
+        addedByName: (params.addedByName?.trim() || 'Community Member').slice(0, 80),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Could not save movie to Cloudflare D1.');
+    }
+    return;
+  }
+
+  if (!params.user) {
+    throw new Error('Sign in with Google to publish.');
+  }
+
   const safeIdSlug = params.title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -68,7 +102,13 @@ export async function saveMovieToSiteCatalog(params: {
   }
 }
 
-export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalProps) {
+export function AddMovieModal({
+  open,
+  user,
+  storageMode,
+  onClose,
+  onAdded,
+}: AddMovieModalProps) {
   const [lookupInput, setLookupInput] = useState('');
   const [resolving, setResolving] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -83,6 +123,7 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
   const [youtubeId, setYoutubeId] = useState('');
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [synopsis, setSynopsis] = useState('');
+  const [contributorName, setContributorName] = useState('');
 
   if (!open) return null;
 
@@ -163,9 +204,11 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
     }
   };
 
+  const canPublishDirectly = storageMode === 'd1' || Boolean(user);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!user) {
+    if (!canPublishDirectly) {
       await handleSignIn();
       return;
     }
@@ -199,7 +242,9 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
         youtubeId: finalYoutubeId,
         synopsis: synopsis || `Added to Retro Movies (${language}, ${parsedYear}).`,
         sourceLabel: 'Community Addition',
+        storageMode,
         user,
+        addedByName: contributorName || undefined,
       });
       setSavedNotice(true);
       onAdded?.(title.trim());
@@ -372,6 +417,22 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
             />
           </div>
 
+          {storageMode === 'd1' && (
+            <div>
+              <label className="block text-xs font-medium text-[#171717] mb-1">
+                Your Name (optional)
+              </label>
+              <input
+                type="text"
+                maxLength={80}
+                value={contributorName}
+                onChange={(e) => setContributorName(e.target.value)}
+                placeholder="Community Member"
+                className="w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-neutral-200 rounded-md focus:outline-none focus:border-[#171717]"
+              />
+            </div>
+          )}
+
           {error && (
             <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-md p-2.5">
               {error}
@@ -379,7 +440,11 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
           )}
 
           <div className="pt-2 border-t border-neutral-100 flex items-center justify-between gap-3">
-            {user ? (
+            {storageMode === 'd1' ? (
+              <p className="text-xs text-[#64748B] truncate">
+                Synced directly with Cloudflare D1
+              </p>
+            ) : user ? (
               <p className="text-xs text-[#64748B] truncate">
                 Publishing as <span className="text-[#171717] font-medium">{user.displayName || user.email}</span>
               </p>
@@ -387,7 +452,7 @@ export function AddMovieModal({ open, user, onClose, onAdded }: AddMovieModalPro
               <p className="text-xs text-[#64748B]">Google sign-in required to publish</p>
             )}
 
-            {user ? (
+            {canPublishDirectly ? (
               <button
                 type="submit"
                 disabled={saving || savedNotice}

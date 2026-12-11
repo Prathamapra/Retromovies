@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
 import { ArrowUpRight, Play, Plus, Trash2 } from 'lucide-react';
 import { FilmDecade, RetroMovie, TIMELINE_ERAS } from '../data/retroMovies';
+import { StorageMode } from './AddMovieModal';
 import { FilmVisual } from './FilmVisual';
 
 interface TimelineGalleryProps {
   movies: RetroMovie[];
   currentUser: User | null;
+  storageMode: StorageMode;
   onSelectMovie: (movie: RetroMovie, list: RetroMovie[]) => void;
   onOpenAddMovie: () => void;
   onRemoveMovie: (movieId: string) => void;
@@ -18,6 +20,7 @@ type EraFilter = 'All' | FilmDecade;
 export function TimelineGallery({
   movies,
   currentUser,
+  storageMode,
   onSelectMovie,
   onOpenAddMovie,
   onRemoveMovie,
@@ -198,9 +201,10 @@ export function TimelineGallery({
                       const isRevealed = visibleIds[movie.id] ?? false;
                       const canDelete =
                         Boolean(movie.isCommunityAdded) &&
-                        Boolean(currentUser) &&
-                        (currentUser?.uid === movie.addedByUid ||
-                          currentUser?.email === 'bhatpratham0@gmail.com');
+                        (storageMode === 'd1' ||
+                          (Boolean(currentUser) &&
+                            (currentUser?.uid === movie.addedByUid ||
+                              currentUser?.email === 'bhatpratham0@gmail.com')));
 
                       return (
                         <article

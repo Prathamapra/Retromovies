@@ -3,7 +3,7 @@ import { User } from 'firebase/auth';
 import { ArrowUpRight, Check, Loader2, Play, Plus, Search } from 'lucide-react';
 import { signInWithGoogle } from '../firebase';
 import { RetroMovie, getDecadeForYear } from '../data/retroMovies';
-import { saveMovieToSiteCatalog } from './AddMovieModal';
+import { StorageMode, saveMovieToSiteCatalog } from './AddMovieModal';
 import { FilmVisual } from './FilmVisual';
 
 interface WebSource {
@@ -26,7 +26,9 @@ interface SearchApiMovie {
 interface WebSearchSectionProps {
   inputRef: React.RefObject<HTMLInputElement | null>;
   currentUser: User | null;
+  storageMode: StorageMode;
   onSelectMovie: (movie: RetroMovie, list: RetroMovie[]) => void;
+  onMovieAdded?: () => void;
 }
 
 const QUICK_QUERIES = [
@@ -39,7 +41,9 @@ const QUICK_QUERIES = [
 export function WebSearchSection({
   inputRef,
   currentUser,
+  storageMode,
   onSelectMovie,
+  onMovieAdded,
 }: WebSearchSectionProps) {
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState<'All' | 'Kannada' | 'Hindi'>('All');
@@ -116,7 +120,7 @@ export function WebSearchSection({
     }
 
     let activeUser = currentUser;
-    if (!activeUser) {
+    if (storageMode === 'firebase' && !activeUser) {
       try {
         activeUser = await signInWithGoogle();
         if (!activeUser) return;
@@ -136,9 +140,11 @@ export function WebSearchSection({
         youtubeId: movie.youtubeId,
         synopsis: movie.synopsis,
         sourceLabel: 'Forum Discovery',
+        storageMode,
         user: activeUser,
       });
       setAddingIds((prev) => ({ ...prev, [movie.id]: 'saved' }));
+      onMovieAdded?.();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Could not add movie to site.');
       setAddingIds((prev) => {
